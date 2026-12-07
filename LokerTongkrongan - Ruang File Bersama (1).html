@@ -1,0 +1,1526 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LokerTongkrongan — Ruang File Bersama</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        /* Animasi halus untuk modal dan toast */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.22s ease-out forwards;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-indigo-100 selection:text-indigo-700">
+
+    <!-- Navbar / Header -->
+    <header class="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-200/80">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="window.app.goHome()">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
+                    <i data-lucide="folder-kanban" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg sm:text-xl tracking-tight text-slate-900 leading-none">LokerTongkrongan</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block mt-1">Simpan & bagikan file di room masing-masing</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div id="connection-badge" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200/60">
+                    <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                    <span>Menghubungkan...</span>
+                </div>
+                <button onclick="window.app.openCreateRoomModal()" class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-semibold text-sm px-4 py-2.5 rounded-xl shadow-sm shadow-indigo-600/20 transition-all cursor-pointer">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Buat Room Baru</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+        <!-- VIEW 1: DAFTAR SEMUA ROOM -->
+        <section id="view-home" class="space-y-6 animate-fade-in">
+            <!-- Hero / Info Banner & Search -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="space-y-1">
+                    <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Pilih Loker / Room Teman</h2>
+                    <p class="text-sm text-slate-500">Klik kartu room di bawah buat lihat & unduh file, atau bikin loker namamu sendiri.</p>
+                </div>
+                <div class="relative w-full md:w-72">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    <input 
+                        type="text" 
+                        id="search-room-input" 
+                        placeholder="Cari nama room atau teman..." 
+                        oninput="window.app.handleSearch(this.value)"
+                        class="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+                    >
+                </div>
+            </div>
+
+            <!-- Loading State -->
+            <div id="rooms-loading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/70 animate-pulse space-y-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-xl bg-slate-200"></div>
+                        <div class="space-y-2 flex-1">
+                            <div class="h-4 bg-slate-200 rounded w-3/4"></div>
+                            <div class="h-3 bg-slate-100 rounded w-1/2"></div>
+                        </div>
+                    </div>
+                    <div class="h-8 bg-slate-100 rounded-lg w-full"></div>
+                </div>
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/70 animate-pulse space-y-4 hidden sm:block">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-xl bg-slate-200"></div>
+                        <div class="space-y-2 flex-1">
+                            <div class="h-4 bg-slate-200 rounded w-2/3"></div>
+                            <div class="h-3 bg-slate-100 rounded w-1/3"></div>
+                        </div>
+                    </div>
+                    <div class="h-8 bg-slate-100 rounded-lg w-full"></div>
+                </div>
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/70 animate-pulse space-y-4 hidden lg:block">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-xl bg-slate-200"></div>
+                        <div class="space-y-2 flex-1">
+                            <div class="h-4 bg-slate-200 rounded w-4/5"></div>
+                            <div class="h-3 bg-slate-100 rounded w-2/5"></div>
+                        </div>
+                    </div>
+                    <div class="h-8 bg-slate-100 rounded-lg w-full"></div>
+                </div>
+            </div>
+
+            <!-- Empty State -->
+            <div id="rooms-empty" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-10 sm:p-14 text-center space-y-4">
+                <div class="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+                    <i data-lucide="folder-plus" class="w-8 h-8"></i>
+                </div>
+                <div class="max-w-md mx-auto space-y-1.5">
+                    <h3 class="text-lg font-bold text-slate-900">Belum ada room yang dibuat</h3>
+                    <p class="text-sm text-slate-500">Jadilah yang pertama bikin loker penyimpananmu, misalnya "Room File Raka" atau "Loker Anjar".</p>
+                </div>
+                <button onclick="window.app.openCreateRoomModal()" class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm px-5 py-2.5 rounded-xl shadow-sm transition-all cursor-pointer">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Buat Room Pertama</span>
+                </button>
+            </div>
+
+            <!-- Grid Kartu Room -->
+            <div id="rooms-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"></div>
+        </section>
+
+        <!-- VIEW 2: DETAIL ROOM & DAFTAR FILE -->
+        <section id="view-room-detail" class="hidden space-y-6 animate-fade-in">
+            <!-- Top Navigation & Room Header -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <button onclick="window.app.goHome()" class="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-indigo-600 bg-slate-100 hover:bg-indigo-50 px-3.5 py-2 rounded-xl transition-colors cursor-pointer">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                        <span>Semua Room</span>
+                    </button>
+
+                    <div class="flex items-center gap-2">
+                        <span id="detail-lock-badge" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70">
+                            <i data-lucide="unlock" class="w-3.5 h-3.5"></i>
+                            <span>Terbuka untuk Semua</span>
+                        </span>
+                        <button onclick="window.app.requestDeleteRoom()" title="Hapus Room Ini" class="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200/80 px-3 py-1.5 rounded-xl transition-colors cursor-pointer">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            <span class="hidden sm:inline">Hapus Room</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2 border-t border-slate-100">
+                    <div class="flex items-center gap-4">
+                        <div id="detail-avatar" class="w-14 h-14 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-bold text-xl shrink-0 shadow-sm">
+                            R
+                        </div>
+                        <div>
+                            <h2 id="detail-room-name" class="text-xl sm:text-2xl font-bold text-slate-900">Room File</h2>
+                            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500 mt-1">
+                                <span class="inline-flex items-center gap-1.5">
+                                    <i data-lucide="user" class="w-4 h-4 text-slate-400"></i>
+                                    <span id="detail-owner-name">Pemilik</span>
+                                </span>
+                                <span class="inline-flex items-center gap-1.5">
+                                    <i data-lucide="files" class="w-4 h-4 text-slate-400"></i>
+                                    <span id="detail-file-count">0 file tersimpan</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Area Upload File -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-bold text-base sm:text-lg text-slate-900 flex items-center gap-2">
+                        <i data-lucide="cloud-upload" class="w-5 h-5 text-indigo-600"></i>
+                        <span>Simpan File Baru ke Room Ini</span>
+                    </h3>
+                    <span class="text-xs text-slate-400">Maks. 25 MB per file</span>
+                </div>
+
+                <!-- Catatan Opsional Sebelum Upload -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-2">
+                        <input 
+                            type="text" 
+                            id="upload-note-input" 
+                            maxlength="100"
+                            placeholder="Tambah catatan singkat (opsional, misal: 'Foto liburan hari ke-2' atau 'Draft tugas')..." 
+                            class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+                        >
+                    </div>
+                    <div>
+                        <input 
+                            type="text" 
+                            id="upload-sender-input" 
+                            maxlength="30"
+                            placeholder="Nama pengirim (opsional)" 
+                            class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+                        >
+                    </div>
+                </div>
+
+                <!-- Dropzone -->
+                <div 
+                    id="drop-zone" 
+                    onclick="document.getElementById('file-input').click()"
+                    class="border-2 border-dashed border-slate-300 hover:border-indigo-500 bg-slate-50/70 hover:bg-indigo-50/40 rounded-2xl p-6 sm:p-8 text-center cursor-pointer transition-all group"
+                >
+                    <input type="file" id="file-input" class="hidden" multiple onchange="window.app.handleFileSelect(this.files)">
+                    <div class="w-12 h-12 rounded-xl bg-white border border-slate-200 group-hover:border-indigo-200 group-hover:text-indigo-600 text-slate-500 flex items-center justify-center mx-auto mb-3 shadow-xs transition-colors">
+                        <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+                    </div>
+                    <p class="text-sm font-semibold text-slate-700 group-hover:text-indigo-700">
+                        Klik untuk pilih file atau seret & lepas (drag & drop) ke sini
+                    </p>
+                    <p class="text-xs text-slate-400 mt-1">
+                        Bisa upload gambar, PDF, dokumen Word/Excel, ZIP, audio, atau video
+                    </p>
+                </div>
+
+                <!-- Progress Upload Container -->
+                <div id="upload-progress-container" class="hidden space-y-2 bg-indigo-50/70 border border-indigo-100 rounded-xl p-4">
+                    <div class="flex items-center justify-between text-xs font-semibold text-indigo-900">
+                        <span id="upload-status-text" class="truncate pr-2">Mengunggah file...</span>
+                        <span id="upload-percent-text">0%</span>
+                    </div>
+                    <div class="w-full bg-indigo-200/70 rounded-full h-2 overflow-hidden">
+                        <div id="upload-progress-bar" class="bg-indigo-600 h-2 rounded-full transition-all duration-150" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Daftar File di Room -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-bold text-base sm:text-lg text-slate-900">Daftar File Tersimpan</h3>
+                    <span id="files-sort-info" class="text-xs text-slate-400">Urut terbaru</span>
+                </div>
+
+                <!-- Empty Files State -->
+                <div id="files-empty" class="hidden py-10 text-center space-y-2">
+                    <div class="w-12 h-12 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                        <i data-lucide="inbox" class="w-6 h-6"></i>
+                    </div>
+                    <p class="text-sm font-semibold text-slate-700">Room ini masih kosong</p>
+                    <p class="text-xs text-slate-400">Upload file pertamamu lewat kotak di atas biar tersimpan di sini.</p>
+                </div>
+
+                <!-- List File Items -->
+                <div id="files-list" class="divide-y divide-slate-100"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200/80 bg-white py-5 mt-12">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+            <p>LokerTongkrongan — Tempat titip & berbagi file antar teman secara real-time.</p>
+            <p id="user-session-id" class="font-mono text-[11px] text-slate-400"></p>
+        </div>
+    </footer>
+
+    <!-- MODAL 1: BUAT ROOM BARU -->
+    <div id="modal-create-room" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 space-y-5 animate-fade-in">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                        <i data-lucide="folder-plus" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="font-bold text-lg text-slate-900">Buat Room Baru</h3>
+                </div>
+                <button onclick="window.app.closeModal('modal-create-room')" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="form-create-room" onsubmit="window.app.submitCreateRoom(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Room <span class="text-rose-500">*</span></label>
+                    <input 
+                        type="text" 
+                        id="input-room-name" 
+                        required 
+                        maxlength="40"
+                        placeholder="Contoh: Room File Raka" 
+                        class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                    >
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Pemilik <span class="text-slate-400 font-normal">(Opsional)</span></label>
+                    <input 
+                        type="text" 
+                        id="input-owner-name" 
+                        maxlength="30"
+                        placeholder="Contoh: Raka (otomatis terisi jika kosong)" 
+                        class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                    >
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Warna Tema Kartu</label>
+                    <div id="color-picker-group" class="flex items-center gap-2.5">
+                        <button type="button" data-color="bg-indigo-600" onclick="window.app.selectRoomColor('bg-indigo-600')" class="color-swatch w-7 h-7 rounded-full bg-indigo-600 ring-2 ring-offset-2 ring-indigo-600 cursor-pointer transition-transform"></button>
+                        <button type="button" data-color="bg-violet-600" onclick="window.app.selectRoomColor('bg-violet-600')" class="color-swatch w-7 h-7 rounded-full bg-violet-600 opacity-75 hover:opacity-100 cursor-pointer transition-transform"></button>
+                        <button type="button" data-color="bg-emerald-600" onclick="window.app.selectRoomColor('bg-emerald-600')" class="color-swatch w-7 h-7 rounded-full bg-emerald-600 opacity-75 hover:opacity-100 cursor-pointer transition-transform"></button>
+                        <button type="button" data-color="bg-sky-600" onclick="window.app.selectRoomColor('bg-sky-600')" class="color-swatch w-7 h-7 rounded-full bg-sky-600 opacity-75 hover:opacity-100 cursor-pointer transition-transform"></button>
+                        <button type="button" data-color="bg-amber-600" onclick="window.app.selectRoomColor('bg-amber-600')" class="color-swatch w-7 h-7 rounded-full bg-amber-600 opacity-75 hover:opacity-100 cursor-pointer transition-transform"></button>
+                        <button type="button" data-color="bg-rose-600" onclick="window.app.selectRoomColor('bg-rose-600')" class="color-swatch w-7 h-7 rounded-full bg-rose-600 opacity-75 hover:opacity-100 cursor-pointer transition-transform"></button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">
+                        PIN Keamanan 4 Digit <span class="text-slate-400 font-normal">(Opsional)</span>
+                    </label>
+                    <input 
+                        type="password" 
+                        id="input-room-pin" 
+                        inputmode="numeric"
+                        maxlength="4"
+                        placeholder="Kosongkan jika bebas diakses semua teman" 
+                        class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                    >
+                    <p class="text-[11px] text-slate-400 mt-1.5 leading-relaxed">
+                        Jika diisi PIN, teman lain tetap bisa lihat & download file, tapi hanya yang punya PIN yang bisa upload atau hapus file.
+                    </p>
+                </div>
+
+                <div class="flex items-center justify-end gap-2.5 pt-2">
+                    <button type="button" onclick="window.app.closeModal('modal-create-room')" class="px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer">
+                        Batal
+                    </button>
+                    <button type="submit" id="btn-submit-room" class="px-5 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition-all cursor-pointer">
+                        Buat Room
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: VERIFIKASI PIN -->
+    <div id="modal-pin-verify" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-100 space-y-4 animate-fade-in">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                        <i data-lucide="lock" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="font-bold text-base text-slate-900">Room Dilindungi PIN</h3>
+                </div>
+                <button onclick="window.app.closeModal('modal-pin-verify')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <p id="pin-modal-desc" class="text-xs text-slate-500 leading-relaxed">
+                Masukkan 4 digit PIN pemilik room untuk melanjutkan aksi ini.
+            </p>
+
+            <form onsubmit="window.app.submitPinVerification(event)" class="space-y-4">
+                <input 
+                    type="password" 
+                    id="input-verify-pin" 
+                    inputmode="numeric"
+                    maxlength="4"
+                    required
+                    placeholder="••••"
+                    class="w-full text-center tracking-[0.5em] text-xl font-bold px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                >
+                <div class="flex items-center justify-end gap-2">
+                    <button type="button" onclick="window.app.closeModal('modal-pin-verify')" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl cursor-pointer">
+                        Konfirmasi PIN
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 3: KONFIRMASI HAPUS (Custom Confirm) -->
+    <div id="modal-confirm" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-100 space-y-4 animate-fade-in">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h3 id="confirm-title" class="font-bold text-base text-slate-900">Konfirmasi Hapus</h3>
+                    <p id="confirm-message" class="text-xs text-slate-500 mt-0.5">Yakin ingin menghapus item ini?</p>
+                </div>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button onclick="window.app.closeModal('modal-confirm')" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer">
+                    Batal
+                </button>
+                <button id="btn-confirm-action" class="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl cursor-pointer">
+                    Ya, Hapus
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 4: PRATINJAU FILE -->
+    <div id="modal-preview" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3 bg-slate-50/70">
+                <div class="min-w-0">
+                    <h3 id="preview-file-title" class="font-bold text-sm sm:text-base text-slate-900 truncate">Pratinjau File</h3>
+                    <p id="preview-file-meta" class="text-xs text-slate-500 truncate"></p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button id="btn-preview-download" class="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 px-3 py-1.5 rounded-xl cursor-pointer">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span>Unduh</span>
+                    </button>
+                    <button onclick="window.app.closePreviewModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-200/70 cursor-pointer">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="preview-content-area" class="flex-1 overflow-auto p-4 sm:p-6 bg-slate-100/70 flex items-center justify-center min-h-[280px]"></div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+    <!-- Firebase SDK & Application Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getStorage, ref, uploadBytesResumable, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
+
+        // Konfigurasi Firebase dari environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'lokertongkrongan-default';
+        let firebaseConfig = null;
+        try {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                firebaseConfig = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+            }
+        } catch (e) {
+            console.warn('Konfigurasi Firebase tidak valid, beralih ke penyimpanan lokal.', e);
+        }
+
+        let app = null, auth = null, db = null, storage = null;
+        let currentUser = null;
+        let cloudReady = false;
+        let activePreviewBlobUrl = null;
+
+        // Kunci Penyimpanan Lokal (Hybrid / Fallback Storage)
+        const LOCAL_ROOMS_KEY = `loker_rooms_${appId}`;
+        const LOCAL_FILES_META_KEY = `loker_files_meta_${appId}`;
+        const IDB_NAME = `LokerTongkronganDB_${appId}`;
+        const IDB_STORE = 'file_blobs';
+
+        // State Aplikasi
+        const state = {
+            rooms: [],
+            files: [],
+            searchQuery: '',
+            activeRoomId: null,
+            selectedColor: 'bg-indigo-600',
+            unlockedRooms: new Set(),
+            pendingPinAction: null
+        };
+
+        const AVATAR_COLORS = [
+            'bg-indigo-600', 'bg-violet-600', 'bg-emerald-600',
+            'bg-sky-600', 'bg-amber-600', 'bg-rose-600', 'bg-teal-600'
+        ];
+
+        function getAvatarColor(name, customColor) {
+            if (customColor) return customColor;
+            let hash = 0;
+            for (let i = 0; i < name.length; i++) {
+                hash = name.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+        }
+
+        function generateId(prefix = 'id') {
+            return `${prefix}_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+        }
+
+        // ==================== INDEXEDDB & LOCALSTORAGE ENGINE ====================
+        function openIDB() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(IDB_NAME, 1);
+                req.onupgradeneeded = (e) => {
+                    const idb = e.target.result;
+                    if (!idb.objectStoreNames.contains(IDB_STORE)) {
+                        idb.createObjectStore(IDB_STORE);
+                    }
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function saveBlobToIDB(fileId, blob) {
+            const idb = await openIDB();
+            return new Promise((resolve, reject) => {
+                const tx = idb.transaction(IDB_STORE, 'readwrite');
+                tx.objectStore(IDB_STORE).put(blob, fileId);
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+        }
+
+        async function getBlobFromIDB(fileId) {
+            const idb = await openIDB();
+            return new Promise((resolve, reject) => {
+                const tx = idb.transaction(IDB_STORE, 'readonly');
+                const req = tx.objectStore(IDB_STORE).get(fileId);
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function deleteBlobFromIDB(fileId) {
+            try {
+                const idb = await openIDB();
+                const tx = idb.transaction(IDB_STORE, 'readwrite');
+                tx.objectStore(IDB_STORE).delete(fileId);
+            } catch (e) {
+                console.warn('Gagal hapus blob IDB:', e);
+            }
+        }
+
+        function loadLocalState() {
+            try {
+                const rawRooms = localStorage.getItem(LOCAL_ROOMS_KEY);
+                const rawFiles = localStorage.getItem(LOCAL_FILES_META_KEY);
+                const localRooms = rawRooms ? JSON.parse(rawRooms) : [];
+                const localFiles = rawFiles ? JSON.parse(rawFiles) : [];
+
+                // Gabungkan dengan state yang ada tanpa duplikasi
+                const roomMap = new Map(state.rooms.map(r => [r.id, r]));
+                localRooms.forEach(r => {
+                    if (!roomMap.has(r.id)) roomMap.set(r.id, r);
+                });
+                state.rooms = Array.from(roomMap.values()).sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+
+                const fileMap = new Map(state.files.map(f => [f.id, f]));
+                localFiles.forEach(f => {
+                    if (!fileMap.has(f.id)) fileMap.set(f.id, f);
+                });
+                state.files = Array.from(fileMap.values()).sort((a, b) => (b.uploadedAt || 0) - (a.uploadedAt || 0));
+            } catch (e) {
+                console.error('Error reading localStorage:', e);
+            }
+        }
+
+        function saveLocalState() {
+            try {
+                localStorage.setItem(LOCAL_ROOMS_KEY, JSON.stringify(state.rooms));
+                localStorage.setItem(LOCAL_FILES_META_KEY, JSON.stringify(state.files));
+            } catch (e) {
+                console.error('Error saving localStorage:', e);
+            }
+        }
+        // =========================================================================
+
+        function formatBytes(bytes) {
+            if (!bytes || bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        }
+
+        function formatRelativeTime(timestamp) {
+            if (!timestamp) return 'Baru saja';
+            const diff = Math.floor((Date.now() - timestamp) / 1000);
+            if (diff < 60) return 'Baru saja';
+            if (diff < 3600) return `${Math.floor(diff / 60)} menit lalu`;
+            if (diff < 86400) return `${Math.floor(diff / 3600)} jam lalu`;
+            if (diff < 604800) return `${Math.floor(diff / 86400)} hari lalu`;
+            return new Date(timestamp).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+        }
+
+        function getFileIconInfo(mimeType = '', fileName = '') {
+            const ext = fileName.split('.').pop().toLowerCase();
+            if (mimeType.startsWith('image/') || ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext)) {
+                return { icon: 'image', bg: 'bg-pink-50 text-pink-600' };
+            }
+            if (mimeType === 'application/pdf' || ext === 'pdf') {
+                return { icon: 'file-text', bg: 'bg-rose-50 text-rose-600' };
+            }
+            if (mimeType.startsWith('video/') || ['mp4', 'mov', 'avi', 'mkv', 'webm'].includes(ext)) {
+                return { icon: 'video', bg: 'bg-purple-50 text-purple-600' };
+            }
+            if (mimeType.startsWith('audio/') || ['mp3', 'wav', 'ogg', 'm4a'].includes(ext)) {
+                return { icon: 'music', bg: 'bg-amber-50 text-amber-600' };
+            }
+            if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) {
+                return { icon: 'file-archive', bg: 'bg-orange-50 text-orange-600' };
+            }
+            if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv', 'json'].includes(ext)) {
+                return { icon: 'file-spreadsheet', bg: 'bg-blue-50 text-blue-600' };
+            }
+            return { icon: 'file', bg: 'bg-slate-100 text-slate-600' };
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const styles = {
+                success: 'bg-slate-900 text-white border-slate-800',
+                error: 'bg-rose-600 text-white border-rose-500',
+                info: 'bg-indigo-600 text-white border-indigo-500'
+            };
+
+            const icons = {
+                success: 'check-circle-2',
+                error: 'alert-circle',
+                info: 'info'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs font-medium animate-fade-in ${styles[type] || styles.info}`;
+            toast.innerHTML = `
+                <i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i>
+                <span class="leading-snug">${message}</span>
+            `;
+            container.appendChild(toast);
+            lucide.createIcons({ root: toast });
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(6px)';
+                toast.style.transition = 'all 0.2s ease';
+                setTimeout(() => toast.remove(), 220);
+            }, 3200);
+        }
+
+        // Inisialisasi Hybrid Storage (Lokal Instan + Cloud Sync jika tersedia)
+        async function initAppStorage() {
+            // 1. Muat data lokal terlebih dahulu agar langsung tampil 0ms tanpa loading lama
+            loadLocalState();
+            document.getElementById('rooms-loading').classList.add('hidden');
+            renderRooms();
+
+            // 2. Cek apakah Firebase tersedia untuk Cloud Sync
+            if (!firebaseConfig || !firebaseConfig.apiKey) {
+                updateConnectionStatus('local');
+                return;
+            }
+
+            try {
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+                storage = getStorage(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        currentUser = user;
+                        cloudReady = true;
+                        updateConnectionStatus('cloud', user.uid);
+                        subscribeRooms();
+                        subscribeAllFiles();
+                    }
+                });
+            } catch (error) {
+                console.warn('Cloud Firebase tidak aktif, menggunakan Mode Penyimpanan Lokal:', error.message);
+                cloudReady = false;
+                updateConnectionStatus('local');
+            }
+        }
+
+        function updateConnectionStatus(mode, uid = '') {
+            const badge = document.getElementById('connection-badge');
+            const sessionEl = document.getElementById('user-session-id');
+            if (mode === 'cloud') {
+                badge.className = 'hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/70';
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Cloud Sync Aktif</span>`;
+                if (sessionEl) sessionEl.textContent = `Sesi Cloud: ${uid.slice(0, 8)}...`;
+            } else {
+                badge.className = 'hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-sky-50 text-sky-700 border border-sky-200/70';
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-500"></span><span>Mode Penyimpanan Lokal</span>`;
+                if (sessionEl) sessionEl.textContent = `Penyimpanan Lokal (Browser)`;
+            }
+        }
+
+        function subscribeRooms() {
+            if (!currentUser || !db) return;
+            const roomsCol = collection(db, 'artifacts', appId, 'public', 'data', 'rooms');
+            
+            onSnapshot(roomsCol, (snapshot) => {
+                const cloudRooms = [];
+                snapshot.forEach((docSnap) => {
+                    cloudRooms.push({ id: docSnap.id, ...docSnap.data() });
+                });
+
+                // Gabungkan cloud rooms dengan local rooms
+                const mergedMap = new Map(state.rooms.map(r => [r.id, r]));
+                cloudRooms.forEach(r => mergedMap.set(r.id, r));
+                state.rooms = Array.from(mergedMap.values()).sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+                saveLocalState();
+                renderRooms();
+
+                if (state.activeRoomId && state.rooms.find(r => r.id === state.activeRoomId)) {
+                    renderRoomDetailHeader();
+                }
+            }, (error) => {
+                console.warn('Firestore rooms listener fallback ke lokal:', error.message);
+                cloudReady = false;
+                updateConnectionStatus('local');
+            });
+        }
+
+        function subscribeAllFiles() {
+            if (!currentUser || !db) return;
+            const filesCol = collection(db, 'artifacts', appId, 'public', 'data', 'room_files');
+
+            onSnapshot(filesCol, (snapshot) => {
+                const cloudFiles = [];
+                snapshot.forEach((docSnap) => {
+                    cloudFiles.push({ id: docSnap.id, ...docSnap.data() });
+                });
+
+                const mergedMap = new Map(state.files.map(f => [f.id, f]));
+                cloudFiles.forEach(f => mergedMap.set(f.id, f));
+                state.files = Array.from(mergedMap.values()).sort((a, b) => (b.uploadedAt || 0) - (a.uploadedAt || 0));
+                saveLocalState();
+
+                renderRooms();
+                if (state.activeRoomId) {
+                    renderRoomDetailHeader();
+                    renderRoomFiles();
+                }
+            }, (error) => {
+                console.warn('Firestore files listener fallback ke lokal:', error.message);
+            });
+        }
+
+        // Render Grid Kartu Room di Halaman Utama
+        function renderRooms() {
+            const grid = document.getElementById('rooms-grid');
+            const emptyEl = document.getElementById('rooms-empty');
+            const q = state.searchQuery.trim().toLowerCase();
+
+            const filtered = state.rooms.filter(r =>
+                (r.name || '').toLowerCase().includes(q) ||
+                (r.owner || '').toLowerCase().includes(q)
+            );
+
+            if (state.rooms.length === 0) {
+                grid.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                emptyEl.innerHTML = `
+                    <div class="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+                        <i data-lucide="folder-plus" class="w-8 h-8"></i>
+                    </div>
+                    <div class="max-w-md mx-auto space-y-1.5">
+                        <h3 class="text-lg font-bold text-slate-900">Belum ada room yang dibuat</h3>
+                        <p class="text-sm text-slate-500">Bikin loker penyimpananmu sekarang, misalnya "Room File Raka" atau "Room Anjar".</p>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+                        <button onclick="window.app.openCreateRoomModal()" class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm px-5 py-2.5 rounded-xl shadow-sm transition-all cursor-pointer">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>Buat Room Pertama</span>
+                        </button>
+                        <button onclick="window.app.seedSampleRooms()" class="inline-flex items-center gap-2 bg-slate-100 hover:bg-slate-200/80 text-slate-700 font-semibold text-sm px-4 py-2.5 rounded-xl transition-all cursor-pointer">
+                            <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600"></i>
+                            <span>Isi Contoh Room</span>
+                        </button>
+                    </div>
+                `;
+                lucide.createIcons({ root: emptyEl });
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl p-8 text-center border border-slate-200">
+                        <p class="text-sm font-medium text-slate-600">Tidak ada room yang cocok dengan "${escapeHtml(state.searchQuery)}"</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(room => {
+                const roomFiles = state.files.filter(f => f.roomId === room.id);
+                const fileCount = roomFiles.length;
+                const initial = (room.owner || room.name || '?').charAt(0).toUpperCase();
+                const avatarBg = getAvatarColor(room.owner || room.name || '', room.color);
+                const isLocked = Boolean(room.pin);
+
+                return `
+                    <div onclick="window.app.openRoom('${room.id}')" class="group bg-white hover:bg-indigo-50/20 rounded-2xl p-5 border border-slate-200/80 hover:border-indigo-300 shadow-xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between gap-4">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-center gap-3.5 min-w-0">
+                                <div class="w-12 h-12 rounded-xl ${avatarBg} text-white flex items-center justify-center font-bold text-lg shrink-0 shadow-xs group-hover:scale-105 transition-transform">
+                                    ${escapeHtml(initial)}
+                                </div>
+                                <div class="min-w-0">
+                                    <h3 class="font-bold text-base text-slate-900 group-hover:text-indigo-700 truncate transition-colors">
+                                        ${escapeHtml(room.name)}
+                                    </h3>
+                                    <p class="text-xs text-slate-500 truncate mt-0.5">
+                                        Milik <span class="font-medium text-slate-700">${escapeHtml(room.owner)}</span>
+                                    </p>
+                                </div>
+                            </div>
+                            <span title="${isLocked ? 'Upload & hapus dilindungi PIN' : 'Room terbuka'}" class="shrink-0 p-1.5 rounded-lg ${isLocked ? 'bg-amber-50 text-amber-600' : 'bg-slate-100 text-slate-400'}">
+                                <i data-lucide="${isLocked ? 'lock' : 'unlock'}" class="w-3.5 h-3.5"></i>
+                            </span>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                            <span class="inline-flex items-center gap-1.5 font-medium text-slate-700 bg-slate-100 group-hover:bg-indigo-100/70 group-hover:text-indigo-700 px-2.5 py-1 rounded-lg transition-colors">
+                                <i data-lucide="folder-open" class="w-3.5 h-3.5"></i>
+                                ${fileCount} file
+                            </span>
+                            <span>Update ${formatRelativeTime(room.updatedAt || room.createdAt)}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons({ root: grid });
+        }
+
+        // Isi Contoh Room sekali klik
+        async function seedSampleRooms() {
+            const now = Date.now();
+            const samples = [
+                { id: generateId('room'), name: 'Room File Raka', owner: 'Raka', color: 'bg-indigo-600', pin: null, createdAt: now, updatedAt: now },
+                { id: generateId('room'), name: 'Room Anjar', owner: 'Anjar', color: 'bg-emerald-600', pin: null, createdAt: now - 1000, updatedAt: now - 1000 },
+                { id: generateId('room'), name: 'Loker Tugas & PPT', owner: 'Kelompok 4', color: 'bg-violet-600', pin: null, createdAt: now - 2000, updatedAt: now - 2000 }
+            ];
+
+            state.rooms = [...samples, ...state.rooms];
+            saveLocalState();
+            renderRooms();
+            showToast('3 contoh room berhasil ditambahkan!', 'success');
+
+            if (cloudReady && db && currentUser) {
+                for (const item of samples) {
+                    setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', item.id), {
+                        ...item,
+                        createdBy: currentUser.uid
+                    }).catch(() => {});
+                }
+            }
+        }
+
+        // Navigasi ke Detail Room
+        function openRoom(roomId) {
+            const room = state.rooms.find(r => r.id === roomId);
+            if (!room) return;
+
+            state.activeRoomId = roomId;
+            document.getElementById('view-home').classList.add('hidden');
+            document.getElementById('view-room-detail').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            renderRoomDetailHeader();
+            renderRoomFiles();
+        }
+
+        function goHome() {
+            state.activeRoomId = null;
+            document.getElementById('view-room-detail').classList.add('hidden');
+            document.getElementById('view-home').classList.remove('hidden');
+            renderRooms();
+        }
+
+        function renderRoomDetailHeader() {
+            const room = state.rooms.find(r => r.id === state.activeRoomId);
+            if (!room) return;
+
+            const roomFiles = state.files.filter(f => f.roomId === room.id);
+            const initial = (room.owner || room.name || '?').charAt(0).toUpperCase();
+            const avatarEl = document.getElementById('detail-avatar');
+            avatarEl.textContent = initial;
+            avatarEl.className = `w-14 h-14 rounded-2xl ${getAvatarColor(room.owner || room.name, room.color)} text-white flex items-center justify-center font-bold text-xl shrink-0 shadow-sm`;
+
+            document.getElementById('detail-room-name').textContent = room.name;
+            document.getElementById('detail-owner-name').textContent = `Pemilik: ${room.owner}`;
+            document.getElementById('detail-file-count').textContent = `${roomFiles.length} file tersimpan`;
+
+            const lockBadge = document.getElementById('detail-lock-badge');
+            if (room.pin) {
+                const isUnlocked = state.unlockedRooms.has(room.id);
+                lockBadge.className = isUnlocked
+                    ? 'inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/70'
+                    : 'inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/70';
+                lockBadge.innerHTML = isUnlocked
+                    ? `<i data-lucide="key-round" class="w-3.5 h-3.5"></i><span>PIN Terverifikasi</span>`
+                    : `<i data-lucide="lock" class="w-3.5 h-3.5"></i><span>Dilindungi PIN</span>`;
+            } else {
+                lockBadge.className = 'inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70';
+                lockBadge.innerHTML = `<i data-lucide="unlock" class="w-3.5 h-3.5"></i><span>Terbuka untuk Semua</span>`;
+            }
+            lucide.createIcons({ root: lockBadge });
+        }
+
+        // Render Daftar File di Room Aktif
+        function renderRoomFiles() {
+            const listEl = document.getElementById('files-list');
+            const emptyEl = document.getElementById('files-empty');
+            const roomFiles = state.files.filter(f => f.roomId === state.activeRoomId);
+
+            if (roomFiles.length === 0) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            listEl.innerHTML = roomFiles.map(file => {
+                const iconInfo = getFileIconInfo(file.mimeType, file.fileName);
+                const uploaderText = file.uploadedBy ? ` • oleh ${escapeHtml(file.uploadedBy)}` : '';
+
+                return `
+                    <div class="py-3.5 first:pt-1 last:pb-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3 group">
+                        <div class="flex items-start sm:items-center gap-3.5 min-w-0">
+                            <div class="w-11 h-11 rounded-xl ${iconInfo.bg} flex items-center justify-center shrink-0">
+                                <i data-lucide="${iconInfo.icon}" class="w-5 h-5"></i>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <button type="button" onclick="window.app.previewFile('${file.id}')" class="font-semibold text-sm text-slate-900 hover:text-indigo-600 truncate block text-left transition-colors cursor-pointer max-w-full">
+                                    ${escapeHtml(file.fileName)}
+                                </button>
+                                <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-400 mt-0.5">
+                                    <span>${formatBytes(file.fileSize)}</span>
+                                    <span>•</span>
+                                    <span>${formatRelativeTime(file.uploadedAt)}${uploaderText}</span>
+                                </div>
+                                ${file.note ? `<p class="text-xs text-slate-600 bg-slate-50 border border-slate-200/70 rounded-lg px-2.5 py-1 mt-1.5 inline-block max-w-full break-words">"${escapeHtml(file.note)}"</p>` : ''}
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
+                            <button type="button" onclick="window.app.previewFile('${file.id}')" title="Pratinjau File" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-indigo-700 bg-slate-100 hover:bg-indigo-50 px-3 py-2 rounded-xl transition-colors cursor-pointer">
+                                <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                                <span>Pratinjau</span>
+                            </button>
+                            <button type="button" onclick="window.app.downloadFile('${file.id}')" title="Unduh File" class="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 px-3 py-2 rounded-xl shadow-xs transition-colors cursor-pointer">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                <span>Unduh</span>
+                            </button>
+                            <button type="button" onclick="window.app.requestDeleteFile('${file.id}')" title="Hapus File" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons({ root: listEl });
+        }
+
+        // Helper proteksi PIN sebelum aksi sensitif (upload/hapus)
+        function requireRoomAccess(room, actionDescription, callback) {
+            if (!room.pin || state.unlockedRooms.has(room.id)) {
+                callback();
+                return;
+            }
+            state.pendingPinAction = () => {
+                state.unlockedRooms.add(room.id);
+                renderRoomDetailHeader();
+                callback();
+            };
+            document.getElementById('pin-modal-desc').textContent = `Room "${room.name}" dilindungi PIN pemilik untuk ${actionDescription}.`;
+            document.getElementById('input-verify-pin').value = '';
+            openModal('modal-pin-verify');
+            setTimeout(() => document.getElementById('input-verify-pin').focus(), 100);
+        }
+
+        function submitPinVerification(e) {
+            e.preventDefault();
+            const room = state.rooms.find(r => r.id === state.activeRoomId);
+            if (!room) return;
+
+            const enteredPin = document.getElementById('input-verify-pin').value.trim();
+            if (enteredPin === room.pin) {
+                closeModal('modal-pin-verify');
+                showToast('PIN benar! Akses dibuka.', 'success');
+                if (state.pendingPinAction) {
+                    const fn = state.pendingPinAction;
+                    state.pendingPinAction = null;
+                    fn();
+                }
+            } else {
+                showToast('PIN salah! Coba tanya pemilik room-nya.', 'error');
+                document.getElementById('input-verify-pin').value = '';
+                document.getElementById('input-verify-pin').focus();
+            }
+        }
+
+        function selectRoomColor(colorClass) {
+            state.selectedColor = colorClass;
+            document.querySelectorAll('.color-swatch').forEach(btn => {
+                if (btn.dataset.color === colorClass) {
+                    btn.classList.add('ring-2', 'ring-offset-2', 'ring-slate-800', 'opacity-100', 'scale-110');
+                    btn.classList.remove('opacity-75');
+                } else {
+                    btn.classList.remove('ring-2', 'ring-offset-2', 'ring-slate-800', 'opacity-100', 'scale-110');
+                    btn.classList.add('opacity-75');
+                }
+            });
+        }
+
+        // Buat Room Baru (100% Instan ke Local + Sync Cloud)
+        async function submitCreateRoom(e) {
+            e.preventDefault();
+
+            const name = document.getElementById('input-room-name').value.trim();
+            const rawOwner = document.getElementById('input-owner-name').value.trim();
+            const pin = document.getElementById('input-room-pin').value.trim();
+
+            if (!name) {
+                showToast('Nama room wajib diisi!', 'error');
+                return;
+            }
+            if (pin && !/^\d{4}$/.test(pin)) {
+                showToast('PIN harus terdiri dari 4 angka.', 'error');
+                return;
+            }
+
+            // Jika nama pemilik dikosongkan, ambil kata terakhir atau nama room sebagai pemilik
+            const owner = rawOwner || name.replace(/^room\s*(file)?\s*/i, '').trim() || name;
+
+            const btn = document.getElementById('btn-submit-room');
+            btn.disabled = true;
+            btn.textContent = 'Menyimpan...';
+
+            try {
+                const now = Date.now();
+                const roomId = generateId('room');
+                const newRoom = {
+                    id: roomId,
+                    name,
+                    owner,
+                    color: state.selectedColor || 'bg-indigo-600',
+                    pin: pin || null,
+                    createdAt: now,
+                    updatedAt: now,
+                    createdBy: currentUser ? currentUser.uid : 'local_user'
+                };
+
+                // 1. Simpan langsung ke state lokal & localStorage agar 100% langsung muncul
+                state.rooms.unshift(newRoom);
+                saveLocalState();
+
+                if (pin) {
+                    state.unlockedRooms.add(roomId);
+                }
+
+                // 2. Sinkronkan ke Firestore di latar belakang jika Cloud aktif
+                if (cloudReady && db && currentUser) {
+                    const roomDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomId);
+                    setDoc(roomDocRef, newRoom).catch(err => {
+                        console.warn('Sync room ke cloud tertunda:', err.message);
+                    });
+                }
+
+                document.getElementById('form-create-room').reset();
+                selectRoomColor('bg-indigo-600');
+                closeModal('modal-create-room');
+                renderRooms();
+                showToast(`Room "${name}" berhasil dibuat!`, 'success');
+                openRoom(roomId);
+            } catch (error) {
+                console.error('Create room error:', error);
+                showToast('Gagal membuat room: ' + error.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Buat Room';
+            }
+        }
+
+        // Upload File (Hybrid IndexedDB + Firebase Storage)
+        function handleFileSelect(fileList) {
+            if (!fileList || fileList.length === 0) return;
+            const room = state.rooms.find(r => r.id === state.activeRoomId);
+            if (!room) return;
+
+            const filesArray = Array.from(fileList);
+            document.getElementById('file-input').value = '';
+
+            requireRoomAccess(room, 'mengunggah file baru', () => {
+                uploadMultipleFiles(room, filesArray);
+            });
+        }
+
+        async function uploadMultipleFiles(room, filesArray) {
+            const MAX_SIZE = 25 * 1024 * 1024; // 25 MB
+            const note = document.getElementById('upload-note-input').value.trim();
+            const sender = document.getElementById('upload-sender-input').value.trim();
+
+            const progressContainer = document.getElementById('upload-progress-container');
+            const statusText = document.getElementById('upload-status-text');
+            const percentText = document.getElementById('upload-percent-text');
+            const progressBar = document.getElementById('upload-progress-bar');
+
+            for (let i = 0; i < filesArray.length; i++) {
+                const file = filesArray[i];
+                if (file.size > MAX_SIZE) {
+                    showToast(`File "${file.name}" melebihi batas 25 MB.`, 'error');
+                    continue;
+                }
+
+                progressContainer.classList.remove('hidden');
+                statusText.textContent = `Menyimpan (${i + 1}/${filesArray.length}): ${file.name}`;
+                percentText.textContent = '30%';
+                progressBar.style.width = '30%';
+
+                try {
+                    const fileId = generateId('file');
+                    const now = Date.now();
+                    let downloadUrl = '';
+                    let storagePath = '';
+
+                    // Simpan file blob ke IndexedDB terlebih dahulu agar pasti tersedia secara instan
+                    await saveBlobToIDB(fileId, file);
+                    percentText.textContent = '70%';
+                    progressBar.style.width = '70%';
+
+                    // Jika Cloud Storage tersedia, coba unggah juga ke Firebase Storage
+                    if (cloudReady && storage && db && currentUser) {
+                        try {
+                            const safeFileName = `${now}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+                            storagePath = `artifacts/${appId}/public/rooms/${room.id}/${safeFileName}`;
+                            const storageRef = ref(storage, storagePath);
+
+                            downloadUrl = await new Promise((resolve, reject) => {
+                                const uploadTask = uploadBytesResumable(storageRef, file);
+                                uploadTask.on('state_changed',
+                                    (snapshot) => {
+                                        const pct = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
+                                        percentText.textContent = `${pct}%`;
+                                        progressBar.style.width = `${pct}%`;
+                                    },
+                                    (err) => reject(err),
+                                    async () => {
+                                        const url = await getDownloadURL(uploadTask.snapshot.ref);
+                                        resolve(url);
+                                    }
+                                );
+                            });
+                        } catch (cloudUploadErr) {
+                            console.warn('Upload ke Firebase Storage dilewati, tersimpan di IndexedDB lokal:', cloudUploadErr.message);
+                        }
+                    }
+
+                    const fileMeta = {
+                        id: fileId,
+                        roomId: room.id,
+                        fileName: file.name,
+                        fileSize: file.size,
+                        mimeType: file.type || 'application/octet-stream',
+                        storagePath,
+                        downloadUrl,
+                        hasLocalBlob: true,
+                        note: note || '',
+                        uploadedBy: sender || '',
+                        uploadedAt: now,
+                        uploaderUid: currentUser ? currentUser.uid : 'local_user'
+                    };
+
+                    // Simpan metadata ke state & localStorage
+                    state.files.unshift(fileMeta);
+                    const targetRoom = state.rooms.find(r => r.id === room.id);
+                    if (targetRoom) targetRoom.updatedAt = now;
+                    saveLocalState();
+
+                    // Sinkronkan metadata ke Firestore jika cloud aktif
+                    if (cloudReady && db && currentUser) {
+                        setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'room_files', fileId), fileMeta).catch(() => {});
+                        updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', room.id), { updatedAt: now }).catch(() => {});
+                    }
+
+                    percentText.textContent = '100%';
+                    progressBar.style.width = '100%';
+                    renderRooms();
+                    renderRoomDetailHeader();
+                    renderRoomFiles();
+                    showToast(`"${file.name}" tersimpan di room!`, 'success');
+                } catch (err) {
+                    console.error('Upload error:', err);
+                    showToast(`Gagal menyimpan "${file.name}": ${err.message}`, 'error');
+                }
+            }
+
+            document.getElementById('upload-note-input').value = '';
+            setTimeout(() => {
+                progressContainer.classList.add('hidden');
+            }, 700);
+        }
+
+        // Ambil URL/Blob file (dari IndexedDB atau Cloud URL)
+        async function resolveFileObjectUrl(file) {
+            const localBlob = await getBlobFromIDB(file.id);
+            if (localBlob) {
+                return { url: URL.createObjectURL(localBlob), isObjectUrl: true, blob: localBlob };
+            }
+            if (file.downloadUrl) {
+                return { url: file.downloadUrl, isObjectUrl: false, blob: null };
+            }
+            return null;
+        }
+
+        // Modal Pratinjau File (Gambar, PDF, Audio, Video, Teks)
+        async function previewFile(fileId) {
+            const file = state.files.find(f => f.id === fileId);
+            if (!file) return;
+
+            const resolved = await resolveFileObjectUrl(file);
+            if (!resolved) {
+                showToast('File tidak ditemukan di penyimpanan lokal maupun cloud.', 'error');
+                return;
+            }
+
+            if (activePreviewBlobUrl) {
+                URL.revokeObjectURL(activePreviewBlobUrl);
+                activePreviewBlobUrl = null;
+            }
+            if (resolved.isObjectUrl) {
+                activePreviewBlobUrl = resolved.url;
+            }
+
+            document.getElementById('preview-file-title').textContent = file.fileName;
+            document.getElementById('preview-file-meta').textContent = `${formatBytes(file.fileSize)} • ${formatRelativeTime(file.uploadedAt)}`;
+            document.getElementById('btn-preview-download').onclick = () => downloadFile(file.id);
+
+            const contentArea = document.getElementById('preview-content-area');
+            const mime = (file.mimeType || '').toLowerCase();
+            const ext = file.fileName.split('.').pop().toLowerCase();
+
+            if (mime.startsWith('image/') || ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext)) {
+                contentArea.innerHTML = `<img src="${resolved.url}" alt="${escapeHtml(file.fileName)}" class="max-h-[65vh] max-w-full rounded-xl shadow-sm object-contain">`;
+            } else if (mime === 'application/pdf' || ext === 'pdf') {
+                contentArea.innerHTML = `<iframe src="${resolved.url}" class="w-full h-[65vh] rounded-xl border border-slate-200 bg-white"></iframe>`;
+            } else if (mime.startsWith('video/') || ['mp4', 'webm', 'mov'].includes(ext)) {
+                contentArea.innerHTML = `<video src="${resolved.url}" controls autoplay class="max-h-[65vh] max-w-full rounded-xl bg-black"></video>`;
+            } else if (mime.startsWith('audio/') || ['mp3', 'wav', 'ogg', 'm4a'].includes(ext)) {
+                contentArea.innerHTML = `<div class="w-full max-w-md bg-white p-6 rounded-2xl shadow-xs text-center space-y-4"><i data-lucide="music" class="w-12 h-12 text-amber-500 mx-auto"></i><p class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(file.fileName)}</p><audio src="${resolved.url}" controls class="w-full"></audio></div>`;
+                lucide.createIcons({ root: contentArea });
+            } else if (resolved.blob && (mime.startsWith('text/') || ['txt', 'md', 'json', 'csv', 'js', 'html', 'css'].includes(ext))) {
+                const textContent = await resolved.blob.text();
+                contentArea.innerHTML = `<pre class="w-full max-h-[65vh] overflow-auto bg-slate-900 text-slate-100 text-xs p-4 rounded-xl font-mono whitespace-pre-wrap">${escapeHtml(textContent.slice(0, 15000))}</pre>`;
+            } else {
+                contentArea.innerHTML = `
+                    <div class="text-center space-y-3 py-8">
+                        <div class="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+                            <i data-lucide="file-check" class="w-7 h-7"></i>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-800">Pratinjau langsung belum tersedia untuk format .${escapeHtml(ext)}</p>
+                        <p class="text-xs text-slate-500">Klik tombol "Unduh" di pojok kanan atas untuk membuka file di perangkatmu.</p>
+                    </div>
+                `;
+                lucide.createIcons({ root: contentArea });
+            }
+
+            openModal('modal-preview');
+        }
+
+        function closePreviewModal() {
+            closeModal('modal-preview');
+            document.getElementById('preview-content-area').innerHTML = '';
+            if (activePreviewBlobUrl) {
+                URL.revokeObjectURL(activePreviewBlobUrl);
+                activePreviewBlobUrl = null;
+            }
+        }
+
+        // Download file langsung dari IndexedDB atau Cloud URL
+        async function downloadFile(fileId) {
+            const file = state.files.find(f => f.id === fileId);
+            if (!file) return;
+
+            try {
+                const resolved = await resolveFileObjectUrl(file);
+                if (!resolved) {
+                    showToast('File tidak tersedia untuk diunduh.', 'error');
+                    return;
+                }
+
+                if (resolved.isObjectUrl) {
+                    const a = document.createElement('a');
+                    a.href = resolved.url;
+                    a.download = file.fileName;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    setTimeout(() => URL.revokeObjectURL(resolved.url), 1000);
+                    showToast(`Mengunduh "${file.fileName}"...`, 'success');
+                } else {
+                    showToast(`Menyiapkan unduhan "${file.fileName}"...`, 'info');
+                    const response = await fetch(resolved.url);
+                    const blob = await response.blob();
+                    const blobUrl = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = blobUrl;
+                    a.download = file.fileName;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    window.URL.revokeObjectURL(blobUrl);
+                }
+            } catch (err) {
+                if (file.downloadUrl) {
+                    window.open(file.downloadUrl, '_blank', 'noopener,noreferrer');
+                } else {
+                    showToast('Gagal mengunduh file.', 'error');
+                }
+            }
+        }
+
+        // Hapus File
+        function requestDeleteFile(fileId) {
+            const room = state.rooms.find(r => r.id === state.activeRoomId);
+            const file = state.files.find(f => f.id === fileId);
+            if (!room || !file) return;
+
+            requireRoomAccess(room, 'menghapus file', () => {
+                openConfirmModal(
+                    'Hapus File Ini?',
+                    `File "${file.fileName}" akan dihapus permanen dari room ini.`,
+                    async () => {
+                        try {
+                            await deleteBlobFromIDB(file.id);
+                            state.files = state.files.filter(f => f.id !== file.id);
+                            saveLocalState();
+                            renderRooms();
+                            renderRoomDetailHeader();
+                            renderRoomFiles();
+
+                            if (cloudReady && db) {
+                                if (file.storagePath && storage) {
+                                    deleteObject(ref(storage, file.storagePath)).catch(() => {});
+                                }
+                                deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'room_files', file.id)).catch(() => {});
+                            }
+                            showToast(`File "${file.fileName}" dihapus.`, 'success');
+                        } catch (err) {
+                            console.error('Delete file error:', err);
+                            showToast('Gagal menghapus file: ' + err.message, 'error');
+                        }
+                    }
+                );
+            });
+        }
+
+        // Hapus Room Beserta Isinya
+        function requestDeleteRoom() {
+            const room = state.rooms.find(r => r.id === state.activeRoomId);
+            if (!room) return;
+
+            requireRoomAccess(room, 'menghapus room ini', () => {
+                openConfirmModal(
+                    `Hapus "${room.name}"?`,
+                    'Semua file di dalam room ini juga akan ikut terhapus secara permanen.',
+                    async () => {
+                        try {
+                            const roomFiles = state.files.filter(f => f.roomId === room.id);
+                            for (const file of roomFiles) {
+                                await deleteBlobFromIDB(file.id);
+                                if (cloudReady && db) {
+                                    if (file.storagePath && storage) {
+                                        deleteObject(ref(storage, file.storagePath)).catch(() => {});
+                                    }
+                                    deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'room_files', file.id)).catch(() => {});
+                                }
+                            }
+                            state.files = state.files.filter(f => f.roomId !== room.id);
+                            state.rooms = state.rooms.filter(r => r.id !== room.id);
+                            saveLocalState();
+
+                            if (cloudReady && db) {
+                                deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', room.id)).catch(() => {});
+                            }
+
+                            showToast(`Room "${room.name}" berhasil dihapus.`, 'success');
+                            goHome();
+                        } catch (err) {
+                            console.error('Delete room error:', err);
+                            showToast('Gagal menghapus room: ' + err.message, 'error');
+                        }
+                    }
+                );
+            });
+        }
+
+        // Helper Modal & Escape HTML
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function openCreateRoomModal() {
+            selectRoomColor('bg-indigo-600');
+            openModal('modal-create-room');
+            setTimeout(() => document.getElementById('input-room-name').focus(), 100);
+        }
+
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            const btn = document.getElementById('btn-confirm-action');
+            btn.onclick = () => {
+                closeModal('modal-confirm');
+                onConfirm();
+            };
+            openModal('modal-confirm');
+        }
+
+        function handleSearch(val) {
+            state.searchQuery = val;
+            renderRooms();
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function setupDragAndDrop() {
+            const dropZone = document.getElementById('drop-zone');
+            if (!dropZone) return;
+
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }, false);
+            });
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropZone.addEventListener(eventName, () => {
+                    dropZone.classList.add('border-indigo-500', 'bg-indigo-50/70');
+                }, false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, () => {
+                    dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/70');
+                }, false);
+            });
+
+            dropZone.addEventListener('drop', (e) => {
+                const dt = e.dataTransfer;
+                if (dt && dt.files && dt.files.length > 0) {
+                    handleFileSelect(dt.files);
+                }
+            }, false);
+        }
+
+        // Expose API ke Global Window
+        window.app = {
+            goHome,
+            openRoom,
+            openCreateRoomModal,
+            closeModal,
+            closePreviewModal,
+            selectRoomColor,
+            seedSampleRooms,
+            submitCreateRoom,
+            submitPinVerification,
+            handleSearch,
+            handleFileSelect,
+            previewFile,
+            downloadFile,
+            requestDeleteFile,
+            requestDeleteRoom
+        };
+
+        // Jalankan saat halaman siap
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            setupDragAndDrop();
+            initAppStorage();
+        });
+    </script>
+</body>
+</html>
